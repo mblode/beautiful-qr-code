@@ -43,7 +43,9 @@ export type TypeNumber =
 
 export type ErrorCorrectionLevel = "L" | "M" | "Q" | "H";
 
-export type Mode = "Numeric" | "Alphanumeric" | "Byte" | "Kanji";
+// No "Kanji": qrcode-generator needs a Shift_JIS converter for it, which this
+// package does not ship, so that mode could only throw.
+export type Mode = "Numeric" | "Alphanumeric" | "Byte";
 
 export type FileExtension = "svg" | "png";
 
