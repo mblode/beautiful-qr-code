@@ -32,8 +32,8 @@ afterEach(() => {
   container.remove();
 });
 
-const render = async (props: BeautifulQRCodeProps) => {
-  await act(() => {
+const render = (props: BeautifulQRCodeProps) => {
+  act(() => {
     root.render(<BeautifulQRCode {...props} />);
   });
 };
@@ -57,14 +57,14 @@ describe("BeautifulQRCode", () => {
       padding: 2,
       radius: 0.5,
     };
-    await render(config);
+    render(config);
     const expected = await coreSVG(config);
     await vi.waitFor(() => expect(rendered()).toBe(expected));
   });
 
   it("follows prop changes", async () => {
-    await render({ data: "first" });
-    await render({ data: "second" });
+    render({ data: "first" });
+    render({ data: "second" });
     const expected = await coreSVG({ data: "second" });
     await vi.waitFor(() => expect(rendered()).toBe(expected));
   });
@@ -72,16 +72,16 @@ describe("BeautifulQRCode", () => {
   // Regression: the component used to call update(), which merges, so a
   // removed logoUrl kept the old logo.
   it("removes the logo when logoUrl is removed", async () => {
-    await render({ data: "https://example.com", logoUrl: LOGO });
+    render({ data: "https://example.com", logoUrl: LOGO });
     await vi.waitFor(() => expect(rendered()).toContain("<image"));
-    await render({ data: "https://example.com" });
+    render({ data: "https://example.com" });
     const expected = await coreSVG({ data: "https://example.com" });
     await vi.waitFor(() => expect(rendered()).toBe(expected));
     expect(rendered()).not.toContain("<image");
   });
 
   it("takes the code off the page on unmount", async () => {
-    await render({ data: "bye" });
+    render({ data: "bye" });
     await vi.waitFor(() => expect(rendered()).toContain("<svg"));
     act(() => root.unmount());
     expect(container.innerHTML).toBe("");

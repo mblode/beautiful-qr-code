@@ -27,11 +27,19 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      # Ultracite turns on no-floating-promises, but it only runs type-aware,
+      # so it was dormant. An unawaited fc.assert or expect().rejects passes
+      # without checking anything. Fix: await it, .catch() it, or `void` it.
+      - name: Lint promises (type-aware)
+        run: npm run lint:promises
+
       - name: Run type check
         run: npm run check-types
 
+      # Every package's tests (core, react, cli), not only core's: the React
+      # and CLI integration suites catch wrapper bugs core's tests cannot see.
       - name: Run tests
-        run: npm run test:core
+        run: npm run test
 
       - name: Build packages
         run: npm run build

@@ -201,11 +201,15 @@ export function SimpleQRPlayground() {
 
   // Download handlers
   const handleDownloadPNG = useCallback(() => {
-    qrRef.current?.download({ extension: "png", name: "qr-code" });
+    qrRef.current
+      ?.download({ extension: "png", name: "qr-code" })
+      .catch(console.error);
   }, []);
 
   const handleDownloadSVG = useCallback(() => {
-    qrRef.current?.download({ extension: "svg", name: "qr-code" });
+    qrRef.current
+      ?.download({ extension: "svg", name: "qr-code" })
+      .catch(console.error);
   }, []);
 
   // Ensure URL is valid for QR code rendering
