@@ -33,9 +33,9 @@ export const getErrorCorrectionLevel = (
   provided?: ErrorCorrectionLevel
 ): ErrorCorrectionLevel => {
   if (provided) {
-    if (hasLogo && provided === "L") {
+    if (hasLogo && (provided === "L" || provided === "M")) {
       console.warn(
-        'A logo blanks the center of the QR code; error correction level "L" may produce an unscannable code. Consider "H".'
+        `A logo blanks the center of the QR code; error correction level "${provided}" may produce an unscannable code. Consider "H".`
       );
     }
     return provided;

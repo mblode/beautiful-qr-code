@@ -52,10 +52,13 @@
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.1.1",
+    "fast-check": "^5.0.1",
     "tsdown": "^0.22.5",
     "typescript": "7.0.2",
     "ultracite": "7.9.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "zxing-wasm": "^3.1.9"
   }
 }

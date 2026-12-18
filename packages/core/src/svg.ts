@@ -1,6 +1,6 @@
 import QRCodeModel from "qrcode-generator";
 
-import type { QRCodeOptions } from "./types";
+import type { QRCodeOptions, TypeNumber } from "./types";
 import { generateMoves } from "./utils";
 
 interface QRCodeInstance {
@@ -293,6 +293,35 @@ const buildQRMatrix = (
   return matrix;
 };
 
+const MIN_LOGO_TYPE_NUMBER = 3;
+// Version n has 17 + 4n modules a side.
+const MIN_LOGO_MODULE_COUNT = 17 + 4 * MIN_LOGO_TYPE_NUMBER;
+
+// qrcode-generator's byte mode keeps only the low 8 bits of each UTF-16 code
+// unit, which garbles any character above U+00FF. Encode as UTF-8 first and
+// pass one character per byte, which it stores unchanged.
+const toUtf8ByteString = (data: string): string => {
+  let bytes = "";
+  for (const byte of new TextEncoder().encode(data)) {
+    bytes += String.fromCodePoint(byte);
+  }
+  return bytes;
+};
+
+const makeQR = (
+  data: string,
+  typeNumber: TypeNumber,
+  options: QRCodeOptions
+): QRCodeInstance => {
+  const qr = QRCodeModel(
+    typeNumber,
+    options.errorCorrectionLevel || "M"
+  ) as QRCodeInstance;
+  qr.addData(data, options.mode);
+  qr.make();
+  return qr;
+};
+
 const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
   // Validate input data
   if (!data || data.trim().length === 0) {
@@ -305,12 +334,19 @@ const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
   }
 
   try {
-    const qr = QRCodeModel(
-      options.typeNumber,
-      options.errorCorrectionLevel || "M"
-    ) as QRCodeInstance;
-    qr.addData(data, options.mode);
-    qr.make();
+    const encoded = options.mode === "Byte" ? toUtf8ByteString(data) : data;
+    let qr = makeQR(encoded, options.typeNumber, options);
+
+    // A logo blanks the centre third of the code. Versions 1 and 2 are too
+    // small to recover that at any error correction level, so an automatic
+    // size starts at version 3 when there is a logo.
+    if (
+      options.hasLogo &&
+      options.typeNumber === 0 &&
+      qr.getModuleCount() < MIN_LOGO_MODULE_COUNT
+    ) {
+      qr = makeQR(encoded, MIN_LOGO_TYPE_NUMBER, options);
+    }
 
     return buildQRMatrix(qr, options);
   } catch (error) {

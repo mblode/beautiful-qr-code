@@ -80,6 +80,16 @@ describe("getErrorCorrectionLevel", () => {
     const level = getErrorCorrectionLevel(true, "Q");
     expect(level).toBe("Q");
   });
+
+  it("warns when a logo is paired with level L or M", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    getErrorCorrectionLevel(true, "L");
+    getErrorCorrectionLevel(true, "M");
+    getErrorCorrectionLevel(true, "Q");
+    getErrorCorrectionLevel(false, "M");
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
 });
 
 describe("generateMoves", () => {
