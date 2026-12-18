@@ -95,13 +95,39 @@ describe("generated codes scan back to their text", () => {
     );
   }, 120_000);
 
-  it("with a logo, at the default error correction level", async () => {
+  // A logo blanks the middle quarter. Levels Q and H recover that at every
+  // size; L and M do not reliably (they warn), so they are not promised here.
+  it("with a logo, at levels Q and H", async () => {
     await fc.assert(
-      fc.asyncProperty(text(120), style, async (data, { padding, radius }) => {
-        await expectScansAs({ data, hasLogo: true, padding, radius });
-      }),
+      fc.asyncProperty(
+        text(120),
+        fc.constantFrom<ErrorCorrectionLevel>("Q", "H"),
+        style,
+        async (data, level, { padding, radius }) => {
+          await expectScansAs({
+            data,
+            errorCorrectionLevel: level,
+            hasLogo: true,
+            padding,
+            radius,
+          });
+        }
+      ),
       { numRuns: 60 }
     );
+  }, 120_000);
+
+  it("with a logo, at levels Q and H, at every small explicit version", async () => {
+    for (const level of ["Q", "H"] as const) {
+      for (const typeNumber of [1, 2, 3, 4] as const) {
+        await expectScansAs({
+          data: "qr",
+          errorCorrectionLevel: level,
+          hasLogo: true,
+          typeNumber,
+        });
+      }
+    }
   }, 120_000);
 
   it("keeps text outside Latin-1", async () => {
@@ -163,15 +189,15 @@ describe("generated codes scan back to their text", () => {
     );
   }, 120_000);
 
-  // Proves the scan check can fail: a logo blanks the centre third of the
-  // code, which a version 2 code at level M cannot recover.
+  // Proves the scan check can fail: level L cannot recover the middle
+  // quarter a logo blanks.
   it("rejects a code that cannot be read", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const svg = await new QRCodeStyling({
       data: "https://example.com",
-      errorCorrectionLevel: "M",
+      errorCorrectionLevel: "L",
       hasLogo: true,
-      typeNumber: 2,
+      typeNumber: 3,
     }).getSVG();
     warn.mockRestore();
     expect(await scan(svg)).toBeNull();

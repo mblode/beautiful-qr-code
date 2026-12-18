@@ -282,8 +282,10 @@ const buildQRMatrix = (
   options: QRCodeOptions
 ): boolean[][] => {
   const size = qr.getModuleCount();
-  const centerSpaceStart = Math.round(size / 3);
-  const centerSpaceEnd = Math.round((size * 2) / 3);
+  // Blank the middle quarter of the code, the square the logo image covers
+  // (see generateLogo), to the nearest module.
+  const centerSpaceStart = Math.round((size * 3) / 8);
+  const centerSpaceEnd = Math.round((size * 5) / 8);
   const matrix: boolean[][] = [];
 
   for (let i = 0; i < size; i++) {
@@ -348,9 +350,10 @@ const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
     const encoded = options.mode === "Byte" ? toUtf8ByteString(data) : data;
     let qr = makeQR(encoded, options.typeNumber, options);
 
-    // A logo blanks the centre third of the code. Versions 1 and 2 are too
-    // small to recover that at any error correction level, so an automatic
-    // size starts at version 3 when there is a logo.
+    // A logo blanks the middle quarter of the code. At levels Q and H every
+    // version still scans, but at level M version 2 mostly does not (4 of 25
+    // sampled codes) while version 3 does (25 of 25), so an automatic size
+    // starts at version 3 when there is a logo.
     if (
       options.hasLogo &&
       options.typeNumber === 0 &&
