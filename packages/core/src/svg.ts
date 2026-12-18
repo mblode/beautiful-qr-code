@@ -10,6 +10,17 @@ interface QRCodeInstance {
   isDark(row: number, col: number): boolean;
 }
 
+// Colours and the logo URL come from the caller and land in XML attributes,
+// so escape them: a quote would break out of the attribute (and inject
+// markup when the SVG is set as innerHTML), a bare & is invalid XML, and
+// parsers turn raw line breaks and tabs in an attribute into spaces.
+const ATTRIBUTE_SPECIAL_REGEX = /[&"<>\t\n\r\u0085\u2028]/g;
+const escapeAttribute = (value: string): string =>
+  value.replaceAll(
+    ATTRIBUTE_SPECIAL_REGEX,
+    (char) => `&#${char.codePointAt(0)};`
+  );
+
 // Cache for generateMoves() results to avoid regenerating on every SVG render
 // Key: radius value (0-1), Value: moves object with path strings
 const movesCache = new Map<number, Record<string, string>>();
@@ -176,7 +187,7 @@ const generateLogo = (size: number, logoUrl?: string): string => {
 
   if (logoUrl) {
     return `<g>
-      <image href="${logoUrl}" x="${logoPos.x}" y="${logoPos.y}" width="${logoPos.w}" height="${logoPos.h}" preserveAspectRatio="xMidYMid meet" />
+      <image href="${escapeAttribute(logoUrl)}" x="${logoPos.x}" y="${logoPos.y}" width="${logoPos.w}" height="${logoPos.h}" preserveAspectRatio="xMidYMid meet" />
     </g>`;
   }
 
@@ -232,7 +243,7 @@ const generateEyes = (size: number, color: string, radius: number): string => {
           x,
           y,
           r
-        )}" fill="${color}" fill-rule="evenodd"/>`
+        )}" fill="${escapeAttribute(color)}" fill-rule="evenodd"/>`
     )
     .join("\n");
 };
@@ -350,6 +361,13 @@ const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
 
     return buildQRMatrix(qr, options);
   } catch (error) {
+    // qrcode-generator throws bare strings ("illegal char", "code length
+    // overflow"), which have no message or stack, so wrap them in an Error.
+    if (typeof error === "string") {
+      throw new TypeError(`Failed to generate QR code: ${error}`, {
+        cause: error,
+      });
+    }
     if (error instanceof RangeError) {
       throw new TypeError(
         `Failed to generate QR code: Data may be too large or invalid. Try using a smaller URL or enabling a higher error correction level. Original error: ${error.message}`,
@@ -380,8 +398,8 @@ export const generateSVG = (data: string, options: QRCodeOptions): string => {
       ? ""
       : `<rect x="${0 - padding}" y="${0 - padding}" width="${
           (size + padding) * 2
-        }" height="${(size + padding) * 2}" fill="${options.backgroundColor}"/>`;
+        }" height="${(size + padding) * 2}" fill="${escapeAttribute(options.backgroundColor)}"/>`;
 
   return `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" version="1.1" viewBox="${viewBox}">${background}<g class="layer">
-  <title>Layer 1</title><path d="${svgPath}" fill-rule="evenodd" fill="${options.foregroundColor}" id="svg_1" /></g>${eyes}${logo}</svg>`;
+  <title>Layer 1</title><path d="${svgPath}" fill-rule="evenodd" fill="${escapeAttribute(options.foregroundColor)}" id="svg_1" /></g>${eyes}${logo}</svg>`;
 };

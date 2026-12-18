@@ -88,14 +88,16 @@ export const BeautifulQRCode = forwardRef<
     []
   );
 
-  // Initialize QR code on mount and update when config changes
+  // The props are the whole config, so build a fresh instance whenever they
+  // change. update() merges, so a prop removed (logoUrl, say) would otherwise
+  // keep its old value. Core discards a slower, older render to the same
+  // container, so the last props always win.
   useEffect(() => {
-    if (!qrCodeRef.current && containerRef.current) {
-      qrCodeRef.current = new QRCodeStyling(qrConfig);
-      qrCodeRef.current.append(containerRef.current).catch(console.error);
-    } else if (qrCodeRef.current) {
-      qrCodeRef.current.update(qrConfig).catch(console.error);
+    if (!containerRef.current) {
+      return;
     }
+    qrCodeRef.current = new QRCodeStyling(qrConfig);
+    qrCodeRef.current.append(containerRef.current).catch(console.error);
   }, [qrConfig]);
 
   // Cleanup on unmount

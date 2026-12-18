@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { extname, resolve } from "node:path";
 
 import { QRCodeStyling } from "beautiful-qr-code";
 import { cac } from "cac";
@@ -10,6 +10,28 @@ import pkg from "../package.json" with { type: "json" };
 
 const DEFAULT_RADIUS = 1;
 const DEFAULT_PADDING = 1;
+
+const URL_SCHEME_REGEX = /^[a-z][a-z\d+.-]*:/i;
+const IMAGE_TYPES: Record<string, string> = {
+  ".gif": "image/gif",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
+
+// Core fetches a logo URL, but Node's fetch cannot read a local path, so the
+// SVG kept the bare path and showed no logo once it moved. Embed local files.
+const toLogoUrl = (logo: string): string => {
+  if (URL_SCHEME_REGEX.test(logo)) {
+    return logo;
+  }
+  const type =
+    IMAGE_TYPES[extname(logo).toLowerCase()] ?? "application/octet-stream";
+  const bytes = readFileSync(resolve(process.cwd(), logo));
+  return `data:${type};base64,${bytes.toString("base64")}`;
+};
 
 const cli = cac("beautiful-qr-code");
 
@@ -61,7 +83,7 @@ cli
         data,
         foregroundColor: options.color,
         hasLogo: !!options.logo,
-        logoUrl: options.logo,
+        logoUrl: options.logo ? toLogoUrl(String(options.logo)) : undefined,
         padding,
         radius,
       });

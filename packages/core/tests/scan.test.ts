@@ -115,6 +115,54 @@ describe("generated codes scan back to their text", () => {
     }
   });
 
+  it("in Numeric and Alphanumeric mode", async () => {
+    const numeric = fc.string({
+      minLength: 1,
+      maxLength: 80,
+      unit: fc.constantFrom(..."0123456789"),
+    });
+    const alphanumeric = fc
+      .string({
+        minLength: 1,
+        maxLength: 60,
+        unit: fc.constantFrom(
+          ..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+        ),
+      })
+      .filter((value) => value.trim().length > 0);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(
+          numeric.map((data) => ({ data, mode: "Numeric" as const })),
+          alphanumeric.map((data) => ({ data, mode: "Alphanumeric" as const }))
+        ),
+        errorCorrectionLevel,
+        async ({ data, mode }, level) => {
+          await expectScansAs({ data, errorCorrectionLevel: level, mode });
+        }
+      ),
+      { numRuns: 40 }
+    );
+  }, 120_000);
+
+  it("at every explicit version from 1 to 40", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ max: 40, min: 1 }),
+        errorCorrectionLevel,
+        async (typeNumber, level) => {
+          await expectScansAs({
+            // Version 1 at level H holds 7 bytes, so keep the text short.
+            data: "qr.io",
+            errorCorrectionLevel: level,
+            typeNumber: typeNumber as QRCodeConfig["typeNumber"],
+          });
+        }
+      ),
+      { numRuns: 25 }
+    );
+  }, 120_000);
+
   // Proves the scan check can fail: a logo blanks the centre third of the
   // code, which a version 2 code at level M cannot recover.
   it("rejects a code that cannot be read", async () => {

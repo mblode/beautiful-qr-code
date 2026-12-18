@@ -54,6 +54,7 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.1.1",
+    "@xmldom/xmldom": "^0.9.12",
     "fast-check": "^5.0.1",
     "tsdown": "^0.22.5",
     "typescript": "7.0.2",

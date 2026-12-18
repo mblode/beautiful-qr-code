@@ -9,6 +9,11 @@ import {
   imageUrlToDataUrl,
 } from "./utils";
 
+// The latest render started for each container. A render that finishes after
+// a newer one started (a slow logo fetch, say) must not overwrite it, whether
+// the newer render came from this instance or another on the same element.
+const latestRender = new WeakMap<HTMLElement, symbol>();
+
 export class QRCodeStyling {
   private config: QRCodeConfig;
   private element: HTMLElement | null = null;
@@ -36,8 +41,21 @@ export class QRCodeStyling {
       Object.entries(partial).filter(([, value]) => value !== undefined)
     ) as Partial<QRCodeConfig>;
 
+    // NaN or Infinity would reach the SVG path and viewBox as text, so fall
+    // back to the default. A negative padding crops into the code itself.
     if (cleaned.radius !== undefined) {
-      cleaned.radius = Math.max(0, Math.min(1, cleaned.radius));
+      if (Number.isFinite(cleaned.radius)) {
+        cleaned.radius = Math.max(0, Math.min(1, cleaned.radius));
+      } else {
+        delete cleaned.radius;
+      }
+    }
+    if (cleaned.padding !== undefined) {
+      if (Number.isFinite(cleaned.padding)) {
+        cleaned.padding = Math.max(0, cleaned.padding);
+      } else {
+        delete cleaned.padding;
+      }
     }
 
     return cleaned;
@@ -53,9 +71,12 @@ export class QRCodeStyling {
   }
 
   private async render(): Promise<void> {
-    if (!this.element) {
+    const { element } = this;
+    if (!element) {
       return;
     }
+    const renderId = Symbol("render");
+    latestRender.set(element, renderId);
 
     // Validate data before rendering
     if (!this.config.data || this.config.data.trim().length === 0) {
@@ -68,13 +89,17 @@ export class QRCodeStyling {
     try {
       if (type === "canvas") {
         const canvas = await this.getCanvas();
-
-        this.element.innerHTML = "";
-        this.element.append(canvas);
+        if (latestRender.get(element) !== renderId) {
+          return;
+        }
+        element.innerHTML = "";
+        element.append(canvas);
       } else {
         const svg = await this.getSVG();
-
-        this.element.innerHTML = svg;
+        if (latestRender.get(element) !== renderId) {
+          return;
+        }
+        element.innerHTML = svg;
       }
     } catch (error) {
       console.error("Failed to render QR code:", error);
@@ -97,6 +122,9 @@ export class QRCodeStyling {
   }
 
   async getSVG(): Promise<string> {
+    // Read the config once: an update() during the logo fetch must not mix
+    // the new data with the old options.
+    const { data } = this.config;
     const options = this.buildOptions();
 
     // Generate SVG with base64 images
@@ -109,7 +137,7 @@ export class QRCodeStyling {
       }
     }
 
-    return generateSVG(this.config.data, {
+    return generateSVG(data, {
       ...options,
       logoUrl,
     });
