@@ -1,6 +1,6 @@
 import QRCodeModel from "qrcode-generator";
 
-import type { QRCodeOptions } from "./types";
+import type { QRCodeOptions, TypeNumber } from "./types";
 import { generateMoves } from "./utils";
 
 interface QRCodeInstance {
@@ -9,6 +9,17 @@ interface QRCodeInstance {
   getModuleCount(): number;
   isDark(row: number, col: number): boolean;
 }
+
+// Colours and the logo URL come from the caller and land in XML attributes,
+// so escape them: a quote would break out of the attribute (and inject
+// markup when the SVG is set as innerHTML), a bare & is invalid XML, and
+// parsers turn raw line breaks and tabs in an attribute into spaces.
+const ATTRIBUTE_SPECIAL_REGEX = /[&"<>\t\n\r\u0085\u2028]/g;
+const escapeAttribute = (value: string): string =>
+  value.replaceAll(
+    ATTRIBUTE_SPECIAL_REGEX,
+    (char) => `&#${char.codePointAt(0)};`
+  );
 
 // Cache for generateMoves() results to avoid regenerating on every SVG render
 // Key: radius value (0-1), Value: moves object with path strings
@@ -176,7 +187,7 @@ const generateLogo = (size: number, logoUrl?: string): string => {
 
   if (logoUrl) {
     return `<g>
-      <image href="${logoUrl}" x="${logoPos.x}" y="${logoPos.y}" width="${logoPos.w}" height="${logoPos.h}" preserveAspectRatio="xMidYMid meet" />
+      <image href="${escapeAttribute(logoUrl)}" x="${logoPos.x}" y="${logoPos.y}" width="${logoPos.w}" height="${logoPos.h}" preserveAspectRatio="xMidYMid meet" />
     </g>`;
   }
 
@@ -232,7 +243,7 @@ const generateEyes = (size: number, color: string, radius: number): string => {
           x,
           y,
           r
-        )}" fill="${color}" fill-rule="evenodd"/>`
+        )}" fill="${escapeAttribute(color)}" fill-rule="evenodd"/>`
     )
     .join("\n");
 };
@@ -271,8 +282,10 @@ const buildQRMatrix = (
   options: QRCodeOptions
 ): boolean[][] => {
   const size = qr.getModuleCount();
-  const centerSpaceStart = Math.round(size / 3);
-  const centerSpaceEnd = Math.round((size * 2) / 3);
+  // Blank the middle quarter of the code, the square the logo image covers
+  // (see generateLogo), to the nearest module.
+  const centerSpaceStart = Math.round((size * 3) / 8);
+  const centerSpaceEnd = Math.round((size * 5) / 8);
   const matrix: boolean[][] = [];
 
   for (let i = 0; i < size; i++) {
@@ -293,6 +306,35 @@ const buildQRMatrix = (
   return matrix;
 };
 
+const MIN_LOGO_TYPE_NUMBER = 3;
+// Version n has 17 + 4n modules a side.
+const MIN_LOGO_MODULE_COUNT = 17 + 4 * MIN_LOGO_TYPE_NUMBER;
+
+// qrcode-generator's byte mode keeps only the low 8 bits of each UTF-16 code
+// unit, which garbles any character above U+00FF. Encode as UTF-8 first and
+// pass one character per byte, which it stores unchanged.
+const toUtf8ByteString = (data: string): string => {
+  let bytes = "";
+  for (const byte of new TextEncoder().encode(data)) {
+    bytes += String.fromCodePoint(byte);
+  }
+  return bytes;
+};
+
+const makeQR = (
+  data: string,
+  typeNumber: TypeNumber,
+  options: QRCodeOptions
+): QRCodeInstance => {
+  const qr = QRCodeModel(
+    typeNumber,
+    options.errorCorrectionLevel || "M"
+  ) as QRCodeInstance;
+  qr.addData(data, options.mode);
+  qr.make();
+  return qr;
+};
+
 const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
   // Validate input data
   if (!data || data.trim().length === 0) {
@@ -305,15 +347,30 @@ const getMatrix = (data: string, options: QRCodeOptions): boolean[][] => {
   }
 
   try {
-    const qr = QRCodeModel(
-      options.typeNumber,
-      options.errorCorrectionLevel || "M"
-    ) as QRCodeInstance;
-    qr.addData(data, options.mode);
-    qr.make();
+    const encoded = options.mode === "Byte" ? toUtf8ByteString(data) : data;
+    let qr = makeQR(encoded, options.typeNumber, options);
+
+    // A logo blanks the middle quarter of the code. At levels Q and H every
+    // version still scans, but at level M version 2 mostly does not (4 of 25
+    // sampled codes) while version 3 does (25 of 25), so an automatic size
+    // starts at version 3 when there is a logo.
+    if (
+      options.hasLogo &&
+      options.typeNumber === 0 &&
+      qr.getModuleCount() < MIN_LOGO_MODULE_COUNT
+    ) {
+      qr = makeQR(encoded, MIN_LOGO_TYPE_NUMBER, options);
+    }
 
     return buildQRMatrix(qr, options);
   } catch (error) {
+    // qrcode-generator throws bare strings ("illegal char", "code length
+    // overflow"), which have no message or stack, so wrap them in an Error.
+    if (typeof error === "string") {
+      throw new TypeError(`Failed to generate QR code: ${error}`, {
+        cause: error,
+      });
+    }
     if (error instanceof RangeError) {
       throw new TypeError(
         `Failed to generate QR code: Data may be too large or invalid. Try using a smaller URL or enabling a higher error correction level. Original error: ${error.message}`,
@@ -344,8 +401,8 @@ export const generateSVG = (data: string, options: QRCodeOptions): string => {
       ? ""
       : `<rect x="${0 - padding}" y="${0 - padding}" width="${
           (size + padding) * 2
-        }" height="${(size + padding) * 2}" fill="${options.backgroundColor}"/>`;
+        }" height="${(size + padding) * 2}" fill="${escapeAttribute(options.backgroundColor)}"/>`;
 
   return `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" version="1.1" viewBox="${viewBox}">${background}<g class="layer">
-  <title>Layer 1</title><path d="${svgPath}" fill-rule="evenodd" fill="${options.foregroundColor}" id="svg_1" /></g>${eyes}${logo}</svg>`;
+  <title>Layer 1</title><path d="${svgPath}" fill-rule="evenodd" fill="${escapeAttribute(options.foregroundColor)}" id="svg_1" /></g>${eyes}${logo}</svg>`;
 };

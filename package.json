@@ -27,7 +27,8 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "npm run build && changeset publish",
-    "prepare": "lefthook install || true"
+    "prepare": "lefthook install || true",
+    "lint:promises": "oxlint --type-aware -A all -D typescript/no-floating-promises -D typescript/no-misused-promises -D typescript/await-thenable ."
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
@@ -35,6 +36,7 @@
     "lefthook": "^2.1.10",
     "oxfmt": "^0.58.0",
     "oxlint": "^1.73.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "tsx": "^4.23.0",
     "turbo": "^2.10.4",
     "typescript": "^7.0.2",

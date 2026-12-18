@@ -33,24 +33,14 @@ export const BeautifulQRCode = forwardRef<
   const containerRef = useRef<HTMLDivElement>(null);
   const qrCodeRef = useRef<QRCodeStyling | null>(null);
 
-  // Memoize config to prevent unnecessary re-renders
-  // Core strips undefined values before merging defaults, so pass config as-is
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Individual properties intentionally listed to optimize re-renders
+  // Rebuild only when a config value changes, not on every render. Every
+  // option is a string, number or boolean, so the JSON is a complete key and a
+  // new core option needs no change here. JSON drops undefined props, which
+  // core would strip anyway.
+  const configKey = JSON.stringify({ ...config, type });
   const qrConfig = useMemo(
-    () => ({ ...config, type }),
-    [
-      config.data,
-      config.typeNumber,
-      config.errorCorrectionLevel,
-      config.mode,
-      config.radius,
-      config.padding,
-      config.foregroundColor,
-      config.backgroundColor,
-      config.hasLogo,
-      config.logoUrl,
-      type,
-    ]
+    () => JSON.parse(configKey) as QRCodeConfig,
+    [configKey]
   );
 
   // Expose QR code instance and methods via ref
@@ -88,14 +78,16 @@ export const BeautifulQRCode = forwardRef<
     []
   );
 
-  // Initialize QR code on mount and update when config changes
+  // The props are the whole config, so build a fresh instance whenever they
+  // change. update() merges, so a prop removed (logoUrl, say) would otherwise
+  // keep its old value. Core discards a slower, older render to the same
+  // container, so the last props always win.
   useEffect(() => {
-    if (!qrCodeRef.current && containerRef.current) {
-      qrCodeRef.current = new QRCodeStyling(qrConfig);
-      qrCodeRef.current.append(containerRef.current).catch(console.error);
-    } else if (qrCodeRef.current) {
-      qrCodeRef.current.update(qrConfig).catch(console.error);
+    if (!containerRef.current) {
+      return;
     }
+    qrCodeRef.current = new QRCodeStyling(qrConfig);
+    qrCodeRef.current.append(containerRef.current).catch(console.error);
   }, [qrConfig]);
 
   // Cleanup on unmount

@@ -100,7 +100,8 @@ The format is inferred from the output extension, so that writes a PNG.
 
 ## Notes
 
-- Set `logoUrl` and error correction rises to level H automatically, so the code still scans with its centre covered.
+- Set `logoUrl` and error correction rises to level H automatically, so the code still scans with its centre covered. The logo covers the middle quarter of the code's width. Levels Q and H scan at every size; levels L and M may not, and warn. A code with a logo is at least version 3 (29 modules a side), because level M cannot read version 2 with its centre blanked.
+- Text is stored as UTF-8, so any language and emoji scan back unchanged.
 - Set `type: "canvas"` for a canvas element instead of inline SVG.
 - The CLI installs as both `beautiful-qr-code` and the shorthand `bqr`.
 

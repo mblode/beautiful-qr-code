@@ -39,6 +39,35 @@ const loadImage = async (href: string): Promise<HTMLImageElement> => {
   return img;
 };
 
+interface Box {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+// The SVG draws the logo with preserveAspectRatio="xMidYMid meet": scaled to
+// fit inside the box and centred. drawImage stretches to the box instead, so
+// fit it the same way here, or a wide logo would be squashed in the PNG.
+export const fitInside = (
+  box: Box,
+  imageWidth: number,
+  imageHeight: number
+): Box => {
+  if (imageWidth <= 0 || imageHeight <= 0) {
+    return box;
+  }
+  const scale = Math.min(box.width / imageWidth, box.height / imageHeight);
+  const width = imageWidth * scale;
+  const height = imageHeight * scale;
+  return {
+    height,
+    width,
+    x: box.x + (box.width - width) / 2,
+    y: box.y + (box.height - height) / 2,
+  };
+};
+
 const renderImage = async (
   ctx: CanvasRenderingContext2D,
   imageElement: Element
@@ -55,7 +84,12 @@ const renderImage = async (
 
   try {
     const img = await loadImage(href);
-    ctx.drawImage(img, x, y, width, height);
+    const fit = fitInside(
+      { height, width, x, y },
+      img.naturalWidth,
+      img.naturalHeight
+    );
+    ctx.drawImage(img, fit.x, fit.y, fit.width, fit.height);
   } catch (error) {
     console.error("Failed to load logo:", error);
   }
