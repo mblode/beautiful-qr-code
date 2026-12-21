@@ -269,7 +269,7 @@ export function SimpleQRPlayground() {
             className="min-h-14 gap-0 rounded-full bg-white"
             orientation="horizontal"
           >
-            <FieldLabel className="min-w-[200px] cursor-pointer px-6 py-2">
+            <FieldLabel className="cursor-pointer px-6 py-2 sm:min-w-[200px]">
               URL
             </FieldLabel>
             <Input
@@ -284,7 +284,7 @@ export function SimpleQRPlayground() {
           <div className="flex flex-row flex-wrap items-start justify-between gap-2 rounded-3xl bg-white p-2">
             <Label className="p-4">Hue and saturation</Label>
 
-            <div className="flex size-full min-w-[276px] gap-2 sm:max-w-[276px]">
+            <div className="flex size-full gap-2 sm:min-w-[276px] sm:max-w-[276px]">
               {/* Color grid */}
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 {[0, 1, 2, 3].map((row) => {
@@ -428,7 +428,7 @@ export function SimpleQRPlayground() {
 
           {/* Corner Radius */}
           <div className="flex min-h-14 w-full flex-row rounded-3xl bg-white">
-            <Label className="min-w-[200px] py-4 pr-4 pl-6">Corners</Label>
+            <Label className="py-4 pr-4 pl-6 sm:min-w-[200px]">Corners</Label>
 
             <div className="flex w-full flex-row items-center justify-end">
               {([0, 0.5, 1] as const).map((value) => {
@@ -481,12 +481,14 @@ export function SimpleQRPlayground() {
 
           {/* Download Buttons */}
           <div className="flex min-h-14 w-full flex-row rounded-3xl bg-white">
-            <Label className="min-w-[200px] py-4 pr-4 pl-6">Download</Label>
+            <Label className="py-4 pr-2 pl-6 sm:min-w-[200px] sm:pr-4">
+              Download
+            </Label>
 
             <div className="flex w-full flex-row items-center justify-end gap-2 pr-2">
               <button
                 aria-label="Download SVG"
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-2 transition-all duration-200 ease-out active:scale-95 [@media(hover:hover)]:hover:bg-gray-200"
+                className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 py-2 transition-all duration-200 ease-out active:scale-95 sm:px-4 [@media(hover:hover)]:hover:bg-gray-200"
                 onClick={handleDownloadSVG}
                 type="button"
               >
@@ -496,7 +498,7 @@ export function SimpleQRPlayground() {
 
               <button
                 aria-label="Download PNG"
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-2 transition-all duration-200 ease-out active:scale-95 [@media(hover:hover)]:hover:bg-gray-200"
+                className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 py-2 transition-all duration-200 ease-out active:scale-95 sm:px-4 [@media(hover:hover)]:hover:bg-gray-200"
                 onClick={handleDownloadPNG}
                 type="button"
               >
