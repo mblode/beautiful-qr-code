@@ -19,6 +19,11 @@ const ALLOWED_ELEMENTS = new Set([
   "image",
 ]);
 
+// xmldom warns about U+FFFD because it can mean a file was decoded with the
+// wrong charset. The character is legal XML, and these strings are never
+// decoded from bytes, so here the warning says nothing about the output.
+const DECODING_HINT = "Unicode replacement character detected";
+
 interface ParsedSvg {
   elements: Set<string>;
   errors: string[];
@@ -28,7 +33,11 @@ interface ParsedSvg {
 const parse = (svg: string): ParsedSvg => {
   const errors: string[] = [];
   const doc = new DOMParser({
-    onError: (level, message) => errors.push(`${level}: ${message}`),
+    onError: (level, message) => {
+      if (!message.includes(DECODING_HINT)) {
+        errors.push(`${level}: ${message}`);
+      }
+    },
   }).parseFromString(svg, "image/svg+xml");
   const elements = new Set<string>();
   const walk = (node: Node) => {
@@ -93,7 +102,7 @@ describe("caller-controlled strings", () => {
           expect(code?.getAttribute("fill")).toBe(foreground);
         }
       ),
-      { numRuns: 200 }
+      { examples: [["\uFFFD", "", ""]], numRuns: 200 }
     );
   });
 
