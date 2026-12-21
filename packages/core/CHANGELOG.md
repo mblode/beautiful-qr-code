@@ -1,5 +1,25 @@
 # beautiful-qr-code
 
+## 1.1.0
+
+### Minor Changes
+
+- 98b2769: The logo now blanks the middle quarter of the code instead of the middle third, matching the size the logo image is drawn at. Fewer modules are cleared, so codes with a logo scan more reliably: levels Q and H now scan at every version (versions 1 and 2 used to fail), and level M scans at most sizes. Level L still cannot recover a logo and keeps its warning, as does M. Visible change: the empty area around the logo is smaller.
+
+### Patch Changes
+
+- 98b2769: Fix several bugs found by property, fuzz and integration tests:
+  
+  - Escape colours and the logo URL in the SVG, so a quote can no longer inject markup and a logo URL with `&` stays valid XML.
+  - A slower render can no longer overwrite a newer one in the same container.
+  - Treat NaN, infinite and negative `radius`/`padding` as defaults or zero instead of emitting a broken viewBox.
+  - Throw an `Error` (not a bare string) when data does not fit the chosen mode or version.
+  - PNG output fits the logo inside its box like the SVG does, instead of stretching it.
+  - React: removing the `logoUrl` prop now removes the logo.
+  - CLI: `--logo ./file.png` embeds the local file instead of failing.
+- 98b2769: Fix QR codes that did not scan back to their text. Characters above U+00FF (CJK, symbols such as ✓, emoji) were garbled; text is now stored as UTF-8. With a logo, an automatically sized code is now at least version 3, because versions 1 and 2 could not be read with their centre blanked even at level H. A logo with level M now warns, as level L already did.
+- a4a582d: Remove `"Kanji"` from the `Mode` type. It never worked: the underlying encoder needs a Shift_JIS converter this package does not ship, so every Kanji code threw. Japanese text already scans back in the default `"Byte"` mode, which stores text as UTF-8.
+
 ## 1.0.11
 
 ### Patch Changes
